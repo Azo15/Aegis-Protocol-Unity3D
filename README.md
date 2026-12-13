@@ -22,11 +22,11 @@ Bu depo, YAZ20405 Oyun Programlama dersi kapsamında geliştirilen Unity 6 proje
 
 | Mekanik | Tasarım hedefi | Kod durumu |
 | --- | --- | --- |
-| 3B bağımsız gövde/kule savaşı | WASD ile mech gövdesini hareket ettir; fare ile kuleyi ayrı yönde hedefle. | `MechController` ve `PlayerInputReader` hazır; prefab/sahne bağlantısı bekliyor. |
+| 3B bağımsız gövde/kule savaşı | WASD ile mech gövdesini hareket ettir; fare ile kuleyi ayrı yönde hedefle. | `MechController` ve `PlayerInputReader` çalışma zamanı arenasına bağlandı. |
 | Jet-itici dash | Space ile hareket yönüne, hareket yoksa kule yönüne kısa dash at. | Cooldown ve UI event altyapısı hazır. |
 | Isı yönetimli çift silah | Plazma topu ve mikro-füze arasında geçiş yap; aşırı ısınmadan önce ateş ritmini yönet. | Kod ve çalışma zamanı bağlantısı hazır. |
 | Taktiksel grid kule inşası | Enerji kristallerini BuildNode yuvalarında taret, EMP kulesi veya onarım istasyonu için harca. | 12 yuva, kaynak ekonomisi ve üç savunma seçeneği çalışma anında bağlanır. |
-| Uydu terminali görevleri | Tehdit altındaki alanlarda kalarak üç terminalin ilerlemesini tamamla. | Üç çalışma zamanı terminali ve ilerleme mantığı hazır. |
+| Uydu terminali görevleri | Sinyal alanında kalarak üç terminalin ilerlemesini tamamla. | Üç çalışma zamanı terminali; 12 saniyelik hack ve tamamlanma ödülleri hazır. |
 | Gece / güç kesintisi fazı | Görüş azalırken siluet, ışık ve ses ipuçlarıyla tehditleri takip et. | Taktik fener kontrol bağlantısı hazır; faz yönetimi planlı. |
 | Roguelite modül seçimi | Dalgalar arasında sunulan yükseltmelerden birini seçerek mech veya savunma hattını özelleştir. | Planlı. |
 | Dalga ve boss karşılaşması | Düşman kompozisyonu ve baskı artar; son dalgada Overlord Titan ile karşılaşılır. | Planlı. |
@@ -41,7 +41,7 @@ Assets/_Project/Scripts/
 ├── Combat/     MechController; sonraki aşamada silah, mermi, hasar ve çarpışma sistemleri
 ├── AI/         Düşman kararları ve NavMesh tabanlı hareket
 ├── Systems/    MechInteractionScanner; sonraki aşamada dalga, inşa, terminal ve yükseltmeler
-├── UI/         HUD, menüler, ayarlar ve durum geri bildirimi
+├── UI/         HUD, menüler, ayarlar, durum geri bildirimi ve dokunmatik kontroller
 └── Audio/      Prosedürel yedek müzik/efekt, oyun olayları ve ses ayarları
 ```
 
@@ -52,6 +52,7 @@ Assets/_Project/Scripts/
 - **Etkileşim sözleşmesi:** `IInteractable`, terminal ve BuildNode etkileşimleri için ortak bir giriş noktası sunar.
 - **Olay tabanlı akış:** Sağlık ve oyun durumu değişiklikleri C# event’leriyle bildirilir. Dash başlangıcı/cooldown ve etkileşim hedefi değişimleri de UI/Audio sistemlerinin abone olabileceği event’ler yayınlar.
 - **Test edilebilir input:** `PlayerInputReader`, klasik Unity Input Manager’ı veya `IPlayerInputSource`/`PlayerInputSnapshot` enjeksiyonunu kullanabilir.
+- **Mobil dokunmatik input:** Sanal joystick 360° hareket üretir; ekranın sağındaki sürükleme alanı mech kulesini hedefler. Ateş, füze, dash, etkileşim, kule seçimi, ilaç, kamera, fener ve duraklatma düğmeleri aynı input snapshot sistemine bağlanır.
 - **Hareket ayarları:** `MechMovementConfig` hız, ivme, dönüş, dash, arena sınırı ve nişan menzilini ScriptableObject üzerinden sunar.
 - **Kamera:** `IsometricCameraRig` 50° eğimli takip, aim lead, sarsıntı ve taktik fener geçişini sağlar. `MechInteractionScanner`, 3.5 birim çevrede uygun en yakın hedefi bulur.
 - **Silah ve ısı:** `WeaponSystem`, sürekli ateşlenen plazma topunu ve bekleme süreli güdümlü mikro-füzeyi yönetir; HUD/Ses event’leri ısı, aşırı ısınma ve cooldown durumlarını bildirir. Parametreler `WeaponConfig` ScriptableObject’inde; atanmadığında güvenli varsayılanlar üretilir.
@@ -79,7 +80,11 @@ Assets/_Project/Scripts/
 | `Esc` / `P` | Pause menüsünü aç/kapat |
 | `F` | Taktik feneri aç/kapat |
 
-`PlayerInputReader` test edilebilir input snapshot’ları yayınlar; tuşlar çalışma zamanı UI, silah, inşa ve etkileşim sistemlerine bağlanmıştır. Ses ayarları ve oyun ekranları Unity UI Canvas üzerinde oluşturulur.
+### Telefonda tarayıcıdan oynama
+
+Dokunmatik cihaz algılandığında HUD üzerinde sol altta hareket çubuğu, sağ oyun alanında sürükleyerek nişan ve sağ başparmak için ateş/füze/dash/etkileşim düğmeleri görünür. 1/2/3 kule seçimi, ilaç, kamera, fener ve duraklatma da dokunmatik düğme olarak sunulur. Masaüstünde bu katman gizlenir; WASD ve fare kontrolleri kullanılmaya devam eder. Mobil WebGL derlemesi telefonda test edilip son ZIP’e alınmalıdır.
+
+`PlayerInputReader` test edilebilir input snapshot’ları yayınlar; masaüstü ve dokunmatik girdiler çalışma zamanı UI, silah, inşa ve etkileşim sistemlerine bağlanmıştır. Ses ayarları ve oyun ekranları Unity UI Canvas üzerinde oluşturulur.
 
 ## Geliştirme Yol Haritası
 
@@ -88,6 +93,8 @@ Assets/_Project/Scripts/
 3. **Savaş döngüsü — kod hazır:** Çift modlu silah, aşırı ısınma/kilit, mermi güdümü/alan hasarı, düşman AI, kristal ekonomisi, beş dalga ve Instantiate/Destroy yaşam döngüsü. Sahne/prefab bağlantısı ve oynanış ayarı sıradaki işler.
 4. **Taktik sistemler — kod hazır:** 12 BuildNode yuvası üzerinden inşa, üç terminal görevi ve dalga arası rastgele modül seçimi. UI/prefab bağlantıları ile oynanış dengelemesi sıradaki işler.
 5. **Sunum kodu — prototip hazır:** Çalışma zamanı Canvas ekranları, prosedürel ses, tam arena üretimi ve başlangıç sahnesi. Unity Editor oynanış kontrolü, dengeleme, WebGL performansı ve tarayıcı doğrulaması sıradaki işler.
+
+6. **Mobil WebGL kontrolleri — kod hazır, cihaz doğrulaması bekliyor:** Sanal joystick, dokunmatik nişan alanı ve HUD aksiyon düğmeleri eklendi. Güncel WebGL build ve ZIP hazırlanıp telefonda doğrulanmalı.
 
 Her aşama önce oynanabilir temel akışı sağlamlaştırır, sonra kapsamı genişletir. Dikey dilim ve performans ölçümleri tamamlandıkça bu yol haritası güncellenir.
 
