@@ -338,8 +338,7 @@ namespace AegisProtocol.Combat
                 return;
             }
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material flashMat = shader != null ? new Material(shader) : null;
+            Material flashMat = RuntimeMaterialFactory.CreateStandard(levelProjectileColor);
             if (flashMat != null)
             {
                 flashMat.color = levelProjectileColor;

@@ -280,9 +280,7 @@ namespace AegisProtocol.Systems
                 towerBeamRenderer.useWorldSpace = true;
                 towerBeamRenderer.startWidth = 0.16f;
                 towerBeamRenderer.endWidth = 0.08f;
-                Shader shader = Shader.Find("Sprites/Default");
-                if (shader != null)
-                    towerBeamRenderer.material = new Material(shader);
+                towerBeamRenderer.material = RuntimeMaterialFactory.CreateSpriteOrStandard(beamColor);
             }
 
             towerBeamRenderer.startColor = beamColor;

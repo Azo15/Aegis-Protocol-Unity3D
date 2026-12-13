@@ -422,9 +422,7 @@ namespace AegisProtocol.Combat
             tr.endWidth = 0.02f;
             tr.minVertexDistance = 0.05f;
             tr.emitting = false;
-            Shader shader = Shader.Find("Sprites/Default");
-            if (shader != null)
-                tr.material = new Material(shader);
+            tr.material = RuntimeMaterialFactory.CreateSpriteOrStandard(Color.white);
             tr.startColor = new Color(0.2f, 0.95f, 1f, 0.95f);
             tr.endColor = new Color(0.1f, 0.45f, 1f, 0f);
             return tr;

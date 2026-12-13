@@ -962,40 +962,11 @@ namespace AegisProtocol.Core
             return ring;
         }
 
-        private Material cachedFallback3DMaterial;
-
         private Material CreateMaterial(Color color, Color? emission = null)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
-                ?? Shader.Find("Standard");
-
-            Material material;
-            if (shader != null)
-            {
-                material = new Material(shader);
-            }
-            else
-            {
-                if (cachedFallback3DMaterial == null)
-                {
-                    GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    Renderer tempRenderer = temp.GetComponent<Renderer>();
-                    if (tempRenderer != null && tempRenderer.sharedMaterial != null)
-                        cachedFallback3DMaterial = tempRenderer.sharedMaterial;
-                    Destroy(temp);
-                }
-
-                material = cachedFallback3DMaterial != null
-                    ? new Material(cachedFallback3DMaterial)
-                    : new Material(Shader.Find("Hidden/InternalErrorShader"));
-            }
-
-            material.color = color;
-            if (emission.HasValue && material.HasProperty("_EmissionColor"))
-            {
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", emission.Value);
-            }
+            Material material = RuntimeMaterialFactory.CreateStandard(color, emission);
+            if (material == null)
+                return null;
             runtimeMaterials.Add(material);
             return material;
         }

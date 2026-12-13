@@ -185,8 +185,7 @@ namespace AegisProtocol.Combat
                 : 0.90f + levelTier * 0.16f;
             transform.localScale = Vector3.one;
 
-            Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            runtimeVisualMaterial = Create3DMaterial(litShader);
+            runtimeVisualMaterial = RuntimeMaterialFactory.CreateStandard(Color.white);
             if (runtimeVisualMaterial != null)
             {
                 runtimeVisualMaterial.color = projectileColor;
@@ -257,13 +256,9 @@ namespace AegisProtocol.Combat
             trail.startWidth = widthScale * 0.85f;
             trail.endWidth = 0.04f;
             trail.minVertexDistance = 0.05f;
-            Shader trailShader = Shader.Find("Sprites/Default") ?? litShader;
-            if (trailShader != null)
+            runtimeTrailMaterial = RuntimeMaterialFactory.CreateSpriteOrStandard(projectileColor);
+            if (runtimeTrailMaterial != null)
             {
-                runtimeTrailMaterial = new Material(trailShader)
-                {
-                    color = projectileColor
-                };
                 trail.sharedMaterial = runtimeTrailMaterial;
             }
             trail.startColor = projectileColor;
@@ -362,8 +357,7 @@ namespace AegisProtocol.Combat
 
         private void SpawnLevelExplosionEffect(Vector3 center)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material expMat = Create3DMaterial(shader);
+            Material expMat = RuntimeMaterialFactory.CreateStandard(explosionColor);
             if (expMat != null)
             {
                 expMat.color = explosionColor;
@@ -520,18 +514,5 @@ namespace AegisProtocol.Combat
             return instigator != null && (candidate == instigator.transform || candidate.IsChildOf(instigator.transform));
         }
 
-        private static Material Create3DMaterial(Shader preferredShader)
-        {
-            if (preferredShader != null)
-                return new Material(preferredShader);
-
-            GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Renderer tempRenderer = temp.GetComponent<Renderer>();
-            Material fallback = tempRenderer != null && tempRenderer.sharedMaterial != null
-                ? new Material(tempRenderer.sharedMaterial)
-                : null;
-            Destroy(temp);
-            return fallback;
-        }
     }
 }
