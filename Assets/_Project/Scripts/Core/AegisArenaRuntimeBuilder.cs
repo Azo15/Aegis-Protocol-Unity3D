@@ -964,10 +964,26 @@ namespace AegisProtocol.Core
 
         private Material CreateMaterial(Color color, Color? emission = null)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null)
-                shader = Shader.Find("Standard");
-            Material material = new Material(shader);
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                ?? Shader.Find("Standard")
+                ?? Shader.Find("Sprites/Default")
+                ?? Shader.Find("UI/Default");
+
+            Material material;
+            if (shader != null)
+            {
+                material = new Material(shader);
+            }
+            else
+            {
+                GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Renderer tempRenderer = temp.GetComponent<Renderer>();
+                material = tempRenderer != null && tempRenderer.sharedMaterial != null
+                    ? new Material(tempRenderer.sharedMaterial)
+                    : new Material(Shader.Find("Hidden/InternalErrorShader"));
+                Destroy(temp);
+            }
+
             material.color = color;
             if (emission.HasValue && material.HasProperty("_EmissionColor"))
             {
