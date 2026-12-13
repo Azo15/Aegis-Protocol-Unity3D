@@ -417,6 +417,7 @@ namespace AegisProtocol.UI
                 "WASD / Oklar   →   Hareket\n" +
                 "Fare (Sol / Sağ)   →   Ateş & Füze\n" +
                 "C  /  Space  /  H   →   Kamera  •  Dash  •  İlaç\n" +
+                "ESC / P   →   Duraklat / Devam et\n" +
                 "1 - 2 - 3  +  E   →   Savunma Kulesi Kur",
                 22, Color.white, 200f, FontStyle.Normal);
             AddButton(content, "GERİ", () => SetVisibleState(stateBeforeAuxiliaryPanel), 54f);
@@ -471,6 +472,7 @@ namespace AegisProtocol.UI
         {
             Transform content = CreateVerticalContent(parent, 700f, 760f);
             CreateText(content, "SİSTEM DURAKLATILDI", 40, AccentColor, 72f, FontStyle.Bold);
+            CreateText(content, "ESC veya P tuşuna basarak devam edebilirsin.", 17, new Color(0.76f, 0.90f, 0.98f, 0.92f), 30f, FontStyle.Normal);
             AddButton(content, "DEVAM ET", () => gameManager?.Resume(), 62f);
             AddButton(content, "BÖLÜMÜ YENİDEN BAŞLAT", RestartCurrentScene, 58f);
             AddButton(content, "SES SEVİYESİ", () => ShowAuxiliaryPanel(settingsPanel), 56f);
@@ -744,6 +746,13 @@ namespace AegisProtocol.UI
             timerText = CreateHudText(parent, string.Empty, new Vector2(-30f, -64f), new Vector2(1f, 1f), 20, TextAnchor.UpperRight);
             scoreText = CreateHudText(parent, string.Empty, new Vector2(-30f, -98f), new Vector2(1f, 1f), 20, TextAnchor.UpperRight);
             terminalText = CreateHudText(parent, string.Empty, new Vector2(-30f, -132f), new Vector2(1f, 1f), 20, TextAnchor.UpperRight);
+            CreateHudButton(
+                parent,
+                "Ⅱ  DURAKLAT",
+                new Vector2(-30f, -174f),
+                new Vector2(1f, 1f),
+                new Vector2(176f, 38f),
+                () => gameManager?.Pause());
 
             heatText = CreateHudText(parent, "HEAT", new Vector2(0f, 142f), new Vector2(0.5f, 0f), 20, TextAnchor.MiddleCenter);
             heatBar = CreateHudBar(parent, new Vector2(0f, 116f), new Vector2(0.5f, 0f), new Vector2(440f, 22f), new Color(1f, 0.35f, 0.05f));
@@ -758,12 +767,12 @@ namespace AegisProtocol.UI
 
             Text guideBanner = CreateHudText(
                 parent,
-                "WASD / Oklar: Hareket  •  Fare: Ateş & Füze  •  [C] Kamera  •  [H] İlaç",
+                "WASD: Hareket  •  Fare: Ateş/Füze  •  C: Kamera  •  H: İlaç  •  ESC/P: Duraklat",
                 new Vector2(0f, -16f),
                 new Vector2(0.5f, 1f),
                 14,
                 TextAnchor.UpperCenter);
-            guideBanner.GetComponent<RectTransform>().sizeDelta = new Vector2(680f, 30f);
+            guideBanner.GetComponent<RectTransform>().sizeDelta = new Vector2(900f, 30f);
             guideBanner.color = new Color(0.75f, 0.96f, 1f, 0.85f);
 
             cameraModeText = CreateHudText(
@@ -1545,6 +1554,36 @@ namespace AegisProtocol.UI
             text.raycastTarget = false;
             text.text = value;
             return text;
+        }
+
+        private Button CreateHudButton(Transform parent, string label, Vector2 position, Vector2 anchor, Vector2 size, Action onClick)
+        {
+            GameObject buttonObject = new GameObject("HUD Button - " + label, typeof(RectTransform), typeof(Image), typeof(Button));
+            buttonObject.transform.SetParent(parent, false);
+
+            RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
+            buttonRect.anchorMin = buttonRect.anchorMax = anchor;
+            buttonRect.pivot = anchor.x > 0.5f ? new Vector2(1f, 1f) : anchor;
+            buttonRect.anchoredPosition = position;
+            buttonRect.sizeDelta = size;
+
+            Image image = buttonObject.GetComponent<Image>();
+            image.sprite = runtimeWhiteSprite;
+            image.color = PanelColor;
+
+            Button button = buttonObject.GetComponent<Button>();
+            ColorBlock colors = button.colors;
+            colors.normalColor = PanelColor;
+            colors.highlightedColor = new Color(0.05f, 0.35f, 0.48f, 1f);
+            colors.pressedColor = AccentColor;
+            colors.selectedColor = colors.highlightedColor;
+            button.colors = colors;
+            button.onClick.AddListener(() => AudioManager.Instance?.PlayUiClick());
+            button.onClick.AddListener(() => onClick?.Invoke());
+
+            Text labelText = CreateCenteredChildText(buttonObject.transform, label, 16, Color.white, FontStyle.Bold);
+            labelText.raycastTarget = false;
+            return button;
         }
 
         private Slider CreateHudBar(Transform parent, Vector2 position, Vector2 anchor, Vector2 size, Color fillColor)
