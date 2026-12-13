@@ -691,7 +691,7 @@ namespace AegisProtocol.UI
             LayoutElement statLayout = statPillObj.GetComponent<LayoutElement>();
             statLayout.minHeight = 42f;
             statLayout.preferredHeight = 42f;
-            Text statText = CreateCenteredChildText(statPillObj.transform, "+%20 GÜÇ", 20, new Color(0.02f, 0.05f, 0.10f, 1f), FontStyle.Bold);
+            Text statText = CreateCenteredChildText(statPillObj.transform, "+20% GÜÇ", 20, new Color(0.02f, 0.05f, 0.10f, 1f), FontStyle.Bold);
 
             // Short title + 1-line description
             Text titleText = CreateText(cardObj.transform, "MODÜL", 23, Color.white, 42f, FontStyle.Bold);
@@ -1188,14 +1188,14 @@ namespace AegisProtocol.UI
                     return new UpgradeCardStyle(
                         new Color(1f, 0.42f, 0.18f, 1f),
                         "★",
-                        "+%20 HASAR",
+                        "+20% HASAR",
                         "PLAZMA GÜCÜ",
                         "Top ve füzeler %20 daha sert vurur.");
                 case UpgradeModuleType.PlasmaCoolant:
                     return new UpgradeCardStyle(
                         new Color(0.18f, 0.88f, 1f, 1f),
                         "❖",
-                        "-%25 ISINMA",
+                        "-25% ISINMA",
                         "SOĞUTMA ÇEKİRDEĞİ",
                         "Silahlar %25 daha geç ısınır.");
                 case UpgradeModuleType.TitaniumArmor:
@@ -1209,21 +1209,21 @@ namespace AegisProtocol.UI
                     return new UpgradeCardStyle(
                         new Color(1f, 0.80f, 0.16f, 1f),
                         "▲",
-                        "+%25 KULE HIZI",
+                        "+25% KULE HIZI",
                         "KULE HIZLANDIRICI",
                         "Tüm savunma kuleleri %25 hızlı ateş eder.");
                 case UpgradeModuleType.MagneticPull:
                     return new UpgradeCardStyle(
                         new Color(0.76f, 0.40f, 1f, 1f),
                         "◈",
-                        "+%50 ÇEKİM",
+                        "+50% ÇEKİM",
                         "MANYETİK ÇEKİM",
                         "Enerji kristallerini çok daha uzaktan çeker.");
                 case UpgradeModuleType.ThrusterBoost:
                     return new UpgradeCardStyle(
                         new Color(0.22f, 0.96f, 0.82f, 1f),
                         "►",
-                        "+%15 HIZ",
+                        "+15% HIZ",
                         "İTİCİ GÜÇLENDİRME",
                         "Robot hareket ve manevra hızını artırır.");
                 default:
