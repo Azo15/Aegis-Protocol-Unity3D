@@ -186,12 +186,10 @@ namespace AegisProtocol.Combat
             transform.localScale = Vector3.one;
 
             Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            if (litShader != null)
+            runtimeVisualMaterial = Create3DMaterial(litShader);
+            if (runtimeVisualMaterial != null)
             {
-                runtimeVisualMaterial = new Material(litShader)
-                {
-                    color = projectileColor
-                };
+                runtimeVisualMaterial.color = projectileColor;
                 if (runtimeVisualMaterial.HasProperty("_EmissionColor"))
                 {
                     runtimeVisualMaterial.EnableKeyword("_EMISSION");
@@ -365,7 +363,7 @@ namespace AegisProtocol.Combat
         private void SpawnLevelExplosionEffect(Vector3 center)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material expMat = shader != null ? new Material(shader) : null;
+            Material expMat = Create3DMaterial(shader);
             if (expMat != null)
             {
                 expMat.color = explosionColor;
@@ -520,6 +518,20 @@ namespace AegisProtocol.Combat
         private bool IsOwnedByInstigator(Transform candidate)
         {
             return instigator != null && (candidate == instigator.transform || candidate.IsChildOf(instigator.transform));
+        }
+
+        private static Material Create3DMaterial(Shader preferredShader)
+        {
+            if (preferredShader != null)
+                return new Material(preferredShader);
+
+            GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Renderer tempRenderer = temp.GetComponent<Renderer>();
+            Material fallback = tempRenderer != null && tempRenderer.sharedMaterial != null
+                ? new Material(tempRenderer.sharedMaterial)
+                : null;
+            Destroy(temp);
+            return fallback;
         }
     }
 }

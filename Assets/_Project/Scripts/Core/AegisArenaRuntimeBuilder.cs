@@ -143,9 +143,9 @@ namespace AegisProtocol.Core
             for (int coordinate = -45; coordinate <= 45; coordinate += 5)
             {
                 GameObject gridX = CreatePrimitive("Grid Line X", PrimitiveType.Cube, runtimeRoot.transform,
-                    new Vector3(coordinate, 0.015f, 0f), new Vector3(0.035f, 0.025f, 94f), gridMaterial);
+                    new Vector3(coordinate, 0.015f, 0f), new Vector3(0.075f, 0.025f, 94f), gridMaterial);
                 GameObject gridZ = CreatePrimitive("Grid Line Z", PrimitiveType.Cube, runtimeRoot.transform,
-                    new Vector3(0f, 0.016f, coordinate), new Vector3(94f, 0.025f, 0.035f), gridMaterial);
+                    new Vector3(0f, 0.016f, coordinate), new Vector3(94f, 0.025f, 0.075f), gridMaterial);
                 gridX.GetComponent<Collider>().enabled = false;
                 gridZ.GetComponent<Collider>().enabled = false;
             }
@@ -962,12 +962,12 @@ namespace AegisProtocol.Core
             return ring;
         }
 
+        private Material cachedFallback3DMaterial;
+
         private Material CreateMaterial(Color color, Color? emission = null)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit")
-                ?? Shader.Find("Standard")
-                ?? Shader.Find("Sprites/Default")
-                ?? Shader.Find("UI/Default");
+                ?? Shader.Find("Standard");
 
             Material material;
             if (shader != null)
@@ -976,12 +976,18 @@ namespace AegisProtocol.Core
             }
             else
             {
-                GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Renderer tempRenderer = temp.GetComponent<Renderer>();
-                material = tempRenderer != null && tempRenderer.sharedMaterial != null
-                    ? new Material(tempRenderer.sharedMaterial)
+                if (cachedFallback3DMaterial == null)
+                {
+                    GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Renderer tempRenderer = temp.GetComponent<Renderer>();
+                    if (tempRenderer != null && tempRenderer.sharedMaterial != null)
+                        cachedFallback3DMaterial = tempRenderer.sharedMaterial;
+                    Destroy(temp);
+                }
+
+                material = cachedFallback3DMaterial != null
+                    ? new Material(cachedFallback3DMaterial)
                     : new Material(Shader.Find("Hidden/InternalErrorShader"));
-                Destroy(temp);
             }
 
             material.color = color;
