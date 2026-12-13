@@ -113,7 +113,7 @@ namespace AegisProtocol.Combat
             if (input.DashPressed)
                 TryStartDash(input.MoveVector);
 
-            if (Input.GetKeyDown(KeyCode.H))
+            if (input.MedkitPressed)
                 TryUseEmergencyMedkit();
         }
 

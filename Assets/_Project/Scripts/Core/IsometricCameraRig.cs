@@ -107,7 +107,10 @@ namespace AegisProtocol.Core
             if (inputReader != null && inputReader.CurrentSnapshot.TacticalLightTogglePressed)
                 SetTacticalLightEnabled(!TacticalLightEnabled);
 
-            if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.V))
+            bool cameraCyclePressed = inputReader != null
+                ? inputReader.CurrentSnapshot.CameraCyclePressed
+                : Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.V);
+            if (cameraCyclePressed)
                 CycleCameraMode();
 
             float orbitInput = 0f;
