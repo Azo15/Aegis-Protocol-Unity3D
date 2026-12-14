@@ -52,7 +52,7 @@ Assets/_Project/Scripts/
 - **Etkileşim sözleşmesi:** `IInteractable`, terminal ve BuildNode etkileşimleri için ortak bir giriş noktası sunar.
 - **Olay tabanlı akış:** Sağlık ve oyun durumu değişiklikleri C# event’leriyle bildirilir. Dash başlangıcı/cooldown ve etkileşim hedefi değişimleri de UI/Audio sistemlerinin abone olabileceği event’ler yayınlar.
 - **Test edilebilir input:** `PlayerInputReader`, klasik Unity Input Manager’ı veya `IPlayerInputSource`/`PlayerInputSnapshot` enjeksiyonunu kullanabilir.
-- **Mobil dokunmatik input:** Sanal joystick 360° hareket üretir; ekranın sağındaki sürükleme alanı mech kulesini hedefler. Ateş, füze, dash, etkileşim, kule seçimi, ilaç, kamera, fener ve duraklatma düğmeleri aynı input snapshot sistemine bağlanır.
+- **Mobil dokunmatik input:** Sol altta dairesel sanal joystick 360° hareket üretir; sağdaki kompakt aksiyon kümesi ateş, füze, dash ve etkileşimi yönetir. Sol taraftaki küçük gruplar kule ve yardımcı eylemler içindir. Ayarlar menüsünde Mobil Kontroller seçimi Otomatik/Açık/Kapalı olarak değiştirilebilir.
 - **Hareket ayarları:** `MechMovementConfig` hız, ivme, dönüş, dash, arena sınırı ve nişan menzilini ScriptableObject üzerinden sunar.
 - **Kamera:** `IsometricCameraRig` 50° eğimli takip, aim lead, sarsıntı ve taktik fener geçişini sağlar. `MechInteractionScanner`, 3.5 birim çevrede uygun en yakın hedefi bulur.
 - **Silah ve ısı:** `WeaponSystem`, sürekli ateşlenen plazma topunu ve bekleme süreli güdümlü mikro-füzeyi yönetir; HUD/Ses event’leri ısı, aşırı ısınma ve cooldown durumlarını bildirir. Parametreler `WeaponConfig` ScriptableObject’inde; atanmadığında güvenli varsayılanlar üretilir.
@@ -82,7 +82,7 @@ Assets/_Project/Scripts/
 
 ### Telefonda tarayıcıdan oynama
 
-Dokunmatik cihaz algılandığında HUD üzerinde sol altta hareket çubuğu, sağ oyun alanında sürükleyerek nişan ve sağ başparmak için ateş/füze/dash/etkileşim düğmeleri görünür. 1/2/3 kule seçimi, ilaç, kamera, fener ve duraklatma da dokunmatik düğme olarak sunulur. Masaüstünde bu katman gizlenir; WASD ve fare kontrolleri kullanılmaya devam eder. Mobil WebGL derlemesi telefonda test edilip son ZIP’e alınmalıdır.
+Dokunmatik cihaz algılandığında varsayılan **Otomatik** modda sol altta hareket çubuğu, sağ oyun alanında sürükleyerek nişan ve sağ alt/orta tarafta bir arada aksiyon düğmeleri görünür. Kule ve yardımcı eylemler sol tarafta gruplanır. Oyuncu Ayarlar menüsünden **Otomatik / Açık / Kapalı** seçenekleriyle kontrolleri elle seçebilir; tercih cihazda saklanır. Masaüstü tarayıcıda Otomatik mod kontrolleri kapalı tutar, böylece WASD ve fare HUD’su temiz görünür.
 
 `PlayerInputReader` test edilebilir input snapshot’ları yayınlar; masaüstü ve dokunmatik girdiler çalışma zamanı UI, silah, inşa ve etkileşim sistemlerine bağlanmıştır. Ses ayarları ve oyun ekranları Unity UI Canvas üzerinde oluşturulur.
 
@@ -94,7 +94,7 @@ Dokunmatik cihaz algılandığında HUD üzerinde sol altta hareket çubuğu, sa
 4. **Taktik sistemler — kod hazır:** 12 BuildNode yuvası üzerinden inşa, üç terminal görevi ve dalga arası rastgele modül seçimi. UI/prefab bağlantıları ile oynanış dengelemesi sıradaki işler.
 5. **Sunum kodu — prototip hazır:** Çalışma zamanı Canvas ekranları, prosedürel ses, tam arena üretimi ve başlangıç sahnesi. Unity Editor oynanış kontrolü, dengeleme, WebGL performansı ve tarayıcı doğrulaması sıradaki işler.
 
-6. **Mobil WebGL kontrolleri — kod hazır, cihaz doğrulaması bekliyor:** Sanal joystick, dokunmatik nişan alanı ve HUD aksiyon düğmeleri eklendi. Güncel WebGL build ve ZIP hazırlanıp telefonda doğrulanmalı.
+6. **Mobil WebGL kontrolleri — yerel derleme doğrulandı, fiziksel cihaz testi bekliyor:** Sanal joystick, dokunmatik nişan alanı, gruplanmış renk kodlu aksiyonlar ve Ayarlar’daki kontrol modu eklendi. Masaüstü WebGL’de otomatik kontrol görünürlüğü kapalıdır. Güncel WebGL build yerel tarayıcıda ana menüye kadar açıldı; telefon/tablet dokunmatik kullanımı ayrıca sınanmalı.
 
 Her aşama önce oynanabilir temel akışı sağlamlaştırır, sonra kapsamı genişletir. Dikey dilim ve performans ölçümleri tamamlandıkça bu yol haritası güncellenir.
 
@@ -106,7 +106,7 @@ Her aşama önce oynanabilir temel akışı sağlamlaştırır, sonra kapsamı g
 4. `Assets/_Project/Scenes/Main.unity` sahnesini aç. SceneBootstrapper başlangıçta arenayı, yöneticileri, UI ve ses bileşenlerini kurar.
 5. WebGL için `File > Build Profiles` üzerinden Web platformunu seç; gerçek tarayıcı performansını hedef cihazda ölç.
 
-> Başlangıç sahnesi `Assets/_Project/Scenes/Main.unity` olarak build listesine eklenmiştir. Prototip arena geometrisini, oyuncu mech’ini, reaktörü, 12 inşa yuvasını, üç uydu terminalini, dört spawn noktasını ve gerekli yöneticileri çalışma anında üretir; harici prefab ataması gerekmez. Unity Editor lisansı bu ortamda etkin olmadığından sahne Editor içinde açılarak canlı oynanış doğrulaması yapılmadı. WebGL build ve tarayıcı performans ölçümü henüz üretilmemiştir.
+> Başlangıç sahnesi `Assets/_Project/Scenes/Main.unity` olarak build listesine eklenmiştir. Prototip arena geometrisini, oyuncu mech’ini, reaktörü, 12 inşa yuvasını, üç uydu terminalini, dört spawn noktasını ve gerekli yöneticileri çalışma anında üretir; harici prefab ataması gerekmez. Unity 6.0.2f1 ile WebGL derlemesi başarıyla alındı ve yerel HTTP sunucusunda ana menüye kadar açıldığı görüldü. Fiziksel mobil cihazda dokunmatik etkileşim henüz doğrulanmadı.
 
 ## Depo İçeriği
 
