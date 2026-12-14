@@ -52,7 +52,7 @@ Assets/_Project/Scripts/
 - **Etkileşim sözleşmesi:** `IInteractable`, terminal ve BuildNode etkileşimleri için ortak bir giriş noktası sunar.
 - **Olay tabanlı akış:** Sağlık ve oyun durumu değişiklikleri C# event’leriyle bildirilir. Dash başlangıcı/cooldown ve etkileşim hedefi değişimleri de UI/Audio sistemlerinin abone olabileceği event’ler yayınlar.
 - **Test edilebilir input:** `PlayerInputReader`, klasik Unity Input Manager’ı veya `IPlayerInputSource`/`PlayerInputSnapshot` enjeksiyonunu kullanabilir.
-- **Mobil dokunmatik input:** Sol altta dairesel sanal joystick 360° hareket üretir; sağdaki kompakt aksiyon kümesi ateş, füze, dash ve etkileşimi yönetir. Sol taraftaki küçük gruplar kule ve yardımcı eylemler içindir. Ayarlar menüsünde Mobil Kontroller seçimi Otomatik/Açık/Kapalı olarak değiştirilebilir.
+- **Mobil dokunmatik input:** Sol altta dairesel sanal joystick 360° hareket üretir; sağdaki dairesel aksiyon düğmeleri ateş, füze, dash ve etkileşimi yönetir. Yuvarlatılmış sol grup kule ve yardımcı eylemler içindir. Nişan yalnızca ayrılmış sağ oyun alanındaki parmağı izler; joystick veya aksiyon düğmelerine basmak hedef yönünü değiştirmez. Ayarlar menüsünde Mobil Kontroller seçimi Otomatik/Açık/Kapalı olarak değiştirilebilir.
 - **Hareket ayarları:** `MechMovementConfig` hız, ivme, dönüş, dash, arena sınırı ve nişan menzilini ScriptableObject üzerinden sunar.
 - **Kamera:** `IsometricCameraRig` 50° eğimli takip, aim lead, sarsıntı ve taktik fener geçişini sağlar. `MechInteractionScanner`, 3.5 birim çevrede uygun en yakın hedefi bulur.
 - **Silah ve ısı:** `WeaponSystem`, sürekli ateşlenen plazma topunu ve bekleme süreli güdümlü mikro-füzeyi yönetir; HUD/Ses event’leri ısı, aşırı ısınma ve cooldown durumlarını bildirir. Parametreler `WeaponConfig` ScriptableObject’inde; atanmadığında güvenli varsayılanlar üretilir.
@@ -82,7 +82,7 @@ Assets/_Project/Scripts/
 
 ### Telefonda tarayıcıdan oynama
 
-Dokunmatik cihaz algılandığında varsayılan **Otomatik** modda sol altta hareket çubuğu, sağ oyun alanında sürükleyerek nişan ve sağ alt/orta tarafta bir arada aksiyon düğmeleri görünür. Kule ve yardımcı eylemler sol tarafta gruplanır. Oyuncu Ayarlar menüsünden **Otomatik / Açık / Kapalı** seçenekleriyle kontrolleri elle seçebilir; tercih cihazda saklanır. Masaüstü tarayıcıda Otomatik mod kontrolleri kapalı tutar, böylece WASD ve fare HUD’su temiz görünür.
+Dokunmatik cihaz algılandığında varsayılan **Otomatik** modda sol altta hareket çubuğu, sağ oyun alanında sürükleyerek nişan ve sağ tarafta dairesel aksiyon düğmeleri görünür. Kule ve yardımcı eylemler sol tarafta yuvarlatılmış küçük düğmeler olarak gruplanır. Nişan girdisi sadece aim alanına dokunan ve sürüklenen parmağa bağlıdır; füze/ateş/joystick dokunuşları nişan noktasını değiştirmez. Oyuncu Ayarlar menüsünden **Otomatik / Açık / Kapalı** seçenekleriyle kontrolleri elle seçebilir; tercih cihazda saklanır. Masaüstü tarayıcıda Otomatik mod kontrolleri kapalı tutar, böylece WASD ve fare HUD’su temiz görünür.
 
 `PlayerInputReader` test edilebilir input snapshot’ları yayınlar; masaüstü ve dokunmatik girdiler çalışma zamanı UI, silah, inşa ve etkileşim sistemlerine bağlanmıştır. Ses ayarları ve oyun ekranları Unity UI Canvas üzerinde oluşturulur.
 
