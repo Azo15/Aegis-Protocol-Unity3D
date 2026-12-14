@@ -19,6 +19,14 @@ namespace AegisProtocol.UI
         private static readonly Color BackgroundColor = new Color(0.015f, 0.035f, 0.075f, 0.93f);
         private static readonly Color PanelColor = new Color(0.025f, 0.09f, 0.15f, 0.98f);
         private static readonly Color AccentColor = new Color(0.05f, 0.85f, 1f, 1f);
+        private const string MobileControlsPreferenceKey = "Aegis_MobileControlsMode";
+
+        private enum MobileControlsMode
+        {
+            Auto = 0,
+            Enabled = 1,
+            Disabled = 2
+        }
 
         private GameManager gameManager;
         private PlayerInputReader inputReader;
@@ -33,6 +41,7 @@ namespace AegisProtocol.UI
         private WaveSpawnerManager waveSpawner;
         private AudioManager audioManager;
         private IsometricCameraRig cameraRig;
+        private TacticalMinimapHUD tacticalMinimapHUD;
 
         private GameObject mainPanel;
         private GameObject levelSelectPanel;
@@ -77,6 +86,7 @@ namespace AegisProtocol.UI
         private Text dashText;
         private Text crystalText;
         private Text cameraModeText;
+        private Text mobileControlsModeText;
         private Text guideBannerText;
         private Text cockpitCrosshairText;
         private GameObject waveAlertBanner;
@@ -104,13 +114,20 @@ namespace AegisProtocol.UI
         private Slider dashBar;
         private Font runtimeFont;
         private Sprite runtimeWhiteSprite;
+        private Sprite runtimeCircleSprite;
         private Texture2D runtimeWhiteTexture;
+        private Texture2D runtimeCircleTexture;
         private UpgradeModuleCardConfig[] presentedCards = Array.Empty<UpgradeModuleCardConfig>();
         private GameState stateBeforeAuxiliaryPanel = GameState.MainMenu;
         private float targetDurationSeconds = 900f;
+        private MobileControlsMode mobileControlsMode;
 
         private void Awake()
         {
+            mobileControlsMode = (MobileControlsMode)Mathf.Clamp(
+                PlayerPrefs.GetInt(MobileControlsPreferenceKey, (int)MobileControlsMode.Auto),
+                (int)MobileControlsMode.Auto,
+                (int)MobileControlsMode.Disabled);
             BuildRuntimeCanvas();
             CreateAllScreens();
         }
@@ -140,6 +157,10 @@ namespace AegisProtocol.UI
                 Destroy(runtimeWhiteSprite);
             if (runtimeWhiteTexture != null)
                 Destroy(runtimeWhiteTexture);
+            if (runtimeCircleSprite != null)
+                Destroy(runtimeCircleSprite);
+            if (runtimeCircleTexture != null)
+                Destroy(runtimeCircleTexture);
         }
 
         private void Update()
@@ -430,12 +451,36 @@ namespace AegisProtocol.UI
         private void BuildSettings(Transform parent)
         {
             Transform content = CreateVerticalContent(parent, 760f, 700f);
-            CreateText(content, "SES AYARLARI", 38, AccentColor, 64f, FontStyle.Bold);
+            CreateText(content, "AYARLAR", 38, AccentColor, 64f, FontStyle.Bold);
             AddVolumeSlider(content, "MASTER", 0.8f, value => audioManager?.SetMasterVolume(value));
             AddVolumeSlider(content, "MÜZİK", 0.45f, value => audioManager?.SetBgmVolume(value));
             AddVolumeSlider(content, "SES EFEKTLERİ", 0.8f, value => audioManager?.SetSfxVolume(value));
+            mobileControlsModeText = AddButton(content, GetMobileControlsModeLabel(), CycleMobileControlsMode, 58f, 18);
             AddButton(content, "TAM EKRAN AÇ / KAPAT  (F11)", ToggleFullscreen, 58f);
             AddButton(content, "GERİ", () => SetVisibleState(stateBeforeAuxiliaryPanel), 58f);
+        }
+
+        private string GetMobileControlsModeLabel()
+        {
+            switch (mobileControlsMode)
+            {
+                case MobileControlsMode.Enabled:
+                    return "MOBİL KONTROLLER: AÇIK";
+                case MobileControlsMode.Disabled:
+                    return "MOBİL KONTROLLER: KAPALI";
+                default:
+                    return $"MOBİL KONTROLLER: OTOMATİK ({(IsTouchPlatform() ? "AÇIK" : "KAPALI")})";
+            }
+        }
+
+        private void CycleMobileControlsMode()
+        {
+            mobileControlsMode = (MobileControlsMode)(((int)mobileControlsMode + 1) % 3);
+            PlayerPrefs.SetInt(MobileControlsPreferenceKey, (int)mobileControlsMode);
+            PlayerPrefs.Save();
+            if (mobileControlsModeText != null)
+                mobileControlsModeText.text = GetMobileControlsModeLabel();
+            UpdateMobileControlsVisibility();
         }
 
         private static void ToggleFullscreen()
@@ -800,8 +845,8 @@ namespace AegisProtocol.UI
             cockpitCrosshairText.color = new Color(0.15f, 1f, 0.55f, 0.92f);
             cockpitCrosshairText.gameObject.SetActive(false);
 
-            TacticalMinimapHUD minimap = parent.gameObject.AddComponent<TacticalMinimapHUD>();
-            minimap.BuildRadar(parent, runtimeWhiteSprite, runtimeFont);
+            tacticalMinimapHUD = parent.gameObject.AddComponent<TacticalMinimapHUD>();
+            tacticalMinimapHUD.BuildRadar(parent, runtimeWhiteSprite, runtimeFont);
 
             waveAlertBanner = new GameObject("WaveAlertBanner", typeof(RectTransform), typeof(Image), typeof(Outline));
             waveAlertBanner.transform.SetParent(parent, false);
@@ -853,8 +898,8 @@ namespace AegisProtocol.UI
             GameObject aimObject = new GameObject("Mobile Aim Surface", typeof(RectTransform), typeof(Image), typeof(MobileTouchAimSurface));
             aimObject.transform.SetParent(mobileControlsRoot.transform, false);
             RectTransform aimRect = aimObject.GetComponent<RectTransform>();
-            aimRect.anchorMin = new Vector2(0.33f, 0.22f);
-            aimRect.anchorMax = new Vector2(0.75f, 0.78f);
+            aimRect.anchorMin = new Vector2(0.34f, 0.18f);
+            aimRect.anchorMax = new Vector2(0.72f, 0.80f);
             aimRect.offsetMin = Vector2.zero;
             aimRect.offsetMax = Vector2.zero;
             Image aimImage = aimObject.GetComponent<Image>();
@@ -865,43 +910,43 @@ namespace AegisProtocol.UI
             GameObject stickObject = new GameObject("Movement Joystick", typeof(RectTransform), typeof(Image), typeof(MobileVirtualJoystick));
             stickObject.transform.SetParent(mobileControlsRoot.transform, false);
             RectTransform stickRect = stickObject.GetComponent<RectTransform>();
-            stickRect.anchorMin = stickRect.anchorMax = new Vector2(0.14f, 0.22f);
+            stickRect.anchorMin = stickRect.anchorMax = new Vector2(0.14f, 0.18f);
             stickRect.pivot = new Vector2(0.5f, 0.5f);
-            stickRect.sizeDelta = new Vector2(190f, 190f);
+            stickRect.sizeDelta = new Vector2(166f, 166f);
             Image stickImage = stickObject.GetComponent<Image>();
-            stickImage.sprite = runtimeWhiteSprite;
-            stickImage.color = new Color(0.03f, 0.16f, 0.24f, 0.58f);
+            stickImage.sprite = GetRuntimeCircleSprite();
+            stickImage.color = new Color(0.015f, 0.10f, 0.16f, 0.82f);
             stickImage.raycastTarget = true;
             Outline stickOutline = stickObject.AddComponent<Outline>();
-            stickOutline.effectColor = new Color(0.12f, 0.86f, 1f, 0.78f);
-            stickOutline.effectDistance = new Vector2(3f, -3f);
+            stickOutline.effectColor = new Color(0.05f, 0.88f, 1f, 1f);
+            stickOutline.effectDistance = new Vector2(4f, -4f);
 
             GameObject knobObject = new GameObject("Joystick Knob", typeof(RectTransform), typeof(Image));
             knobObject.transform.SetParent(stickObject.transform, false);
             RectTransform knobRect = knobObject.GetComponent<RectTransform>();
             knobRect.anchorMin = knobRect.anchorMax = new Vector2(0.5f, 0.5f);
             knobRect.pivot = new Vector2(0.5f, 0.5f);
-            knobRect.sizeDelta = new Vector2(80f, 80f);
+            knobRect.sizeDelta = new Vector2(68f, 68f);
             Image knobImage = knobObject.GetComponent<Image>();
-            knobImage.sprite = runtimeWhiteSprite;
-            knobImage.color = new Color(0.1f, 0.84f, 1f, 0.86f);
+            knobImage.sprite = GetRuntimeCircleSprite();
+            knobImage.color = new Color(0.02f, 0.77f, 1f, 0.96f);
             knobImage.raycastTarget = false;
-            stickObject.GetComponent<MobileVirtualJoystick>().Initialize(reader, stickRect, knobRect, 64f);
+            stickObject.GetComponent<MobileVirtualJoystick>().Initialize(reader, stickRect, knobRect, 48f);
 
-            // Keep all controls within thumb reach and above the gameplay view.
-            CreateMobileTouchButton("Mobile Fire", "ATEŞ", new Vector2(0.91f, 0.29f), new Vector2(102f, 102f), MobileControlAction.PrimaryFire, reader, 19);
-            CreateMobileTouchButton("Mobile Missile", "FÜZE", new Vector2(0.77f, 0.22f), new Vector2(76f, 76f), MobileControlAction.SecondaryFire, reader, 15);
-            CreateMobileTouchButton("Mobile Dash", "DASH", new Vector2(0.91f, 0.48f), new Vector2(76f, 76f), MobileControlAction.Dash, reader, 15);
-            CreateMobileTouchButton("Mobile Interact", "E", new Vector2(0.77f, 0.43f), new Vector2(76f, 76f), MobileControlAction.Interact, reader, 20);
-            CreateMobileTouchButton("Mobile Build Laser", "1\nLAZER", new Vector2(0.07f, 0.43f), new Vector2(62f, 58f), MobileControlAction.BuildSlot1, reader, 12);
-            CreateMobileTouchButton("Mobile Build EMP", "2\nEMP", new Vector2(0.16f, 0.43f), new Vector2(62f, 58f), MobileControlAction.BuildSlot2, reader, 12);
-            CreateMobileTouchButton("Mobile Build Repair", "3\nONARIM", new Vector2(0.25f, 0.43f), new Vector2(68f, 58f), MobileControlAction.BuildSlot3, reader, 11);
-            CreateMobileTouchButton("Mobile Medkit", "İLAÇ", new Vector2(0.77f, 0.09f), new Vector2(64f, 56f), MobileControlAction.Medkit, reader, 12);
-            CreateMobileTouchButton("Mobile Tactical Light", "FENER", new Vector2(0.87f, 0.09f), new Vector2(64f, 56f), MobileControlAction.TacticalLight, reader, 11);
-            CreateMobileTouchButton("Mobile Camera", "KAMERA", new Vector2(0.77f, 0.57f), new Vector2(76f, 58f), MobileControlAction.CameraCycle, reader, 12);
-            CreateMobileTouchButton("Mobile Pause", "Ⅱ  DURAKLAT", new Vector2(0.91f, 0.67f), new Vector2(156f, 52f), MobileControlAction.Pause, reader, 13);
+            // Left thumb: one compact utility row; right thumb: one clustered combat pad.
+            CreateMobileTouchButton("Mobile Build Laser", "1  LAZER", new Vector2(0.08f, 0.39f), new Vector2(88f, 48f), MobileControlAction.BuildSlot1, reader, 12);
+            CreateMobileTouchButton("Mobile Build EMP", "2  EMP", new Vector2(0.17f, 0.39f), new Vector2(82f, 48f), MobileControlAction.BuildSlot2, reader, 12);
+            CreateMobileTouchButton("Mobile Build Repair", "3  ONARIM", new Vector2(0.27f, 0.39f), new Vector2(96f, 48f), MobileControlAction.BuildSlot3, reader, 11);
+            CreateMobileTouchButton("Mobile Medkit", "İLAÇ", new Vector2(0.08f, 0.47f), new Vector2(70f, 44f), MobileControlAction.Medkit, reader, 11);
+            CreateMobileTouchButton("Mobile Tactical Light", "FENER", new Vector2(0.17f, 0.47f), new Vector2(76f, 44f), MobileControlAction.TacticalLight, reader, 10);
+            CreateMobileTouchButton("Mobile Camera", "KAMERA", new Vector2(0.27f, 0.47f), new Vector2(86f, 44f), MobileControlAction.CameraCycle, reader, 10);
 
-            mobileControlsRoot.SetActive(IsTouchPlatform());
+            CreateMobileTouchButton("Mobile Fire", "ATEŞ", new Vector2(0.89f, 0.46f), new Vector2(92f, 92f), MobileControlAction.PrimaryFire, reader, 18);
+            CreateMobileTouchButton("Mobile Missile", "FÜZE", new Vector2(0.75f, 0.39f), new Vector2(68f, 68f), MobileControlAction.SecondaryFire, reader, 14);
+            CreateMobileTouchButton("Mobile Dash", "DASH", new Vector2(0.90f, 0.64f), new Vector2(68f, 68f), MobileControlAction.Dash, reader, 14);
+            CreateMobileTouchButton("Mobile Interact", "ETKİLEŞ", new Vector2(0.75f, 0.55f), new Vector2(68f, 68f), MobileControlAction.Interact, reader, 12);
+
+            mobileControlsRoot.SetActive(false);
         }
 
         private void CreateMobileTouchButton(
@@ -922,14 +967,19 @@ namespace AegisProtocol.UI
 
             Image image = buttonObject.GetComponent<Image>();
             image.sprite = runtimeWhiteSprite;
-            image.color = new Color(0.02f, 0.12f, 0.19f, 0.76f);
+            Color baseColor = GetMobileActionColor(action);
+            image.color = baseColor;
             image.raycastTarget = true;
+
+            Outline outline = buttonObject.AddComponent<Outline>();
+            outline.effectColor = Color.Lerp(baseColor, Color.white, 0.48f);
+            outline.effectDistance = new Vector2(2.5f, -2.5f);
 
             Button button = buttonObject.GetComponent<Button>();
             ColorBlock colors = button.colors;
-            colors.normalColor = new Color(0.8f, 0.94f, 1f, 0.9f);
-            colors.highlightedColor = new Color(0.4f, 0.88f, 1f, 0.96f);
-            colors.pressedColor = new Color(0.08f, 0.78f, 0.96f, 1f);
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(0.72f, 0.96f, 1f, 1f);
+            colors.pressedColor = new Color(0.20f, 0.88f, 1f, 1f);
             colors.selectedColor = colors.highlightedColor;
             button.colors = colors;
 
@@ -947,27 +997,83 @@ namespace AegisProtocol.UI
             if (mobileControlsRoot == null)
                 return;
 
-            bool shouldShow = IsTouchPlatform();
+            bool shouldShow = mobileControlsMode == MobileControlsMode.Enabled ||
+                              (mobileControlsMode == MobileControlsMode.Auto && IsTouchPlatform());
             if (mobileControlsRoot.activeSelf != shouldShow)
             {
                 mobileControlsRoot.SetActive(shouldShow);
                 if (!shouldShow)
                     inputReader?.ClearMobileInput();
             }
+            tacticalMinimapHUD?.SetMobileLayout(shouldShow);
 
             if (guideBannerText != null)
             {
                 guideBannerText.text = shouldShow
-                    ? "Sol çubuk: Hareket  •  Sağ alanı sürükle: Nişan  •  ATEŞ / FÜZE: Dokun"
+                    ? "SOL: Hareket / Kuleler  •  SAĞ: Nişan / Ateş / Füze / Dash"
                     : "WASD: Hareket  •  Fare: Ateş/Füze  •  C: Kamera  •  H: İlaç  •  ESC/P: Duraklat";
             }
+
+            if (mobileControlsModeText != null)
+                mobileControlsModeText.text = GetMobileControlsModeLabel();
         }
 
         private static bool IsTouchPlatform()
         {
             return Application.isMobilePlatform ||
-                   (Input.touchSupported &&
-                    (SystemInfo.deviceType == DeviceType.Handheld || Mathf.Min(Screen.width, Screen.height) < 800));
+                   (Input.touchSupported && SystemInfo.deviceType == DeviceType.Handheld);
+        }
+
+        private static Color GetMobileActionColor(MobileControlAction action)
+        {
+            switch (action)
+            {
+                case MobileControlAction.PrimaryFire:
+                    return new Color(0.00f, 0.58f, 0.82f, 0.94f);
+                case MobileControlAction.SecondaryFire:
+                    return new Color(0.82f, 0.34f, 0.08f, 0.96f);
+                case MobileControlAction.Dash:
+                    return new Color(0.40f, 0.24f, 0.80f, 0.96f);
+                case MobileControlAction.Interact:
+                    return new Color(0.02f, 0.47f, 0.42f, 0.96f);
+                case MobileControlAction.BuildSlot1:
+                case MobileControlAction.BuildSlot2:
+                case MobileControlAction.BuildSlot3:
+                    return new Color(0.035f, 0.16f, 0.24f, 0.96f);
+                default:
+                    return new Color(0.02f, 0.13f, 0.21f, 0.94f);
+            }
+        }
+
+        private Sprite GetRuntimeCircleSprite()
+        {
+            if (runtimeCircleSprite != null)
+                return runtimeCircleSprite;
+
+            const int textureSize = 128;
+            runtimeCircleTexture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false)
+            {
+                name = "Aegis Mobile Joystick Circle",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            Color32[] pixels = new Color32[textureSize * textureSize];
+            float center = (textureSize - 1) * 0.5f;
+            float radius = center - 1f;
+            for (int y = 0; y < textureSize; y++)
+            {
+                for (int x = 0; x < textureSize; x++)
+                {
+                    float distance = Vector2.Distance(new Vector2(x, y), new Vector2(center, center));
+                    byte alpha = (byte)Mathf.RoundToInt(Mathf.Clamp01(radius + 0.75f - distance) * 255f);
+                    pixels[y * textureSize + x] = new Color32(255, 255, 255, alpha);
+                }
+            }
+            runtimeCircleTexture.SetPixels32(pixels);
+            runtimeCircleTexture.Apply(false, true);
+            runtimeCircleSprite = Sprite.Create(runtimeCircleTexture, new Rect(0f, 0f, textureSize, textureSize), new Vector2(0.5f, 0.5f), textureSize);
+            runtimeCircleSprite.name = "Aegis Mobile Joystick Circle";
+            return runtimeCircleSprite;
         }
 
         private void ResolveSystems()

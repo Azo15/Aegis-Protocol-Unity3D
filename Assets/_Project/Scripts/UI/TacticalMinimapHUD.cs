@@ -24,6 +24,7 @@ namespace AegisProtocol.UI
         private Sprite whiteSprite;
         private Font radarFont;
         private float nextCacheRefreshTime;
+        private bool mobileLayout;
 
         public void BuildRadar(Transform hudParent, Sprite sprite, Font font)
         {
@@ -76,6 +77,16 @@ namespace AegisProtocol.UI
 
             // Player Tank Blip
             playerBlip = CreateBlip("PlayerTankBlip", new Vector2(9f, 9f), new Color(0.2f, 1f, 0.35f, 1f));
+        }
+
+        /// <summary>Reduces the radar footprint while touch controls are enabled.</summary>
+        public void SetMobileLayout(bool enabled)
+        {
+            if (mobileLayout == enabled || radarContainer == null)
+                return;
+
+            mobileLayout = enabled;
+            radarContainer.localScale = enabled ? Vector3.one * 0.72f : Vector3.one;
         }
 
         private void Update()
