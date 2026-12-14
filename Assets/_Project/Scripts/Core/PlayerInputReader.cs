@@ -94,6 +94,7 @@ namespace AegisProtocol.Core
         private Vector2 mobileMoveVector;
         private Vector2 mobileAimPosition;
         private bool hasMobileAimPosition;
+        private bool mobileAimInputEnabled;
         private bool mobilePrimaryHeld;
         private bool mobilePrimaryPressed;
         private bool mobilePrimaryReleased;
@@ -116,8 +117,23 @@ namespace AegisProtocol.Core
         /// <summary>Sets the last touch aim point in screen pixels.</summary>
         public void SetMobileAimPosition(Vector2 screenPosition)
         {
+            if (!mobileAimInputEnabled)
+                return;
+
             mobileAimPosition = screenPosition;
             hasMobileAimPosition = true;
+        }
+
+        /// <summary>Locks mobile aiming to the dedicated aim surface, not other touch locations.</summary>
+        public void SetMobileAimInputEnabled(bool enabled)
+        {
+            if (mobileAimInputEnabled == enabled)
+                return;
+
+            mobileAimInputEnabled = enabled;
+            hasMobileAimPosition = enabled;
+            if (enabled)
+                mobileAimPosition = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
         }
 
         /// <summary>Routes press/release actions from the generated touch controls.</summary>
@@ -221,7 +237,9 @@ namespace AegisProtocol.Core
 
             return new PlayerInputSnapshot(
                 move,
-                hasMobileAimPosition ? mobileAimPosition : (Vector2)Input.mousePosition,
+                mobileAimInputEnabled && hasMobileAimPosition
+                    ? mobileAimPosition
+                    : (Vector2)Input.mousePosition,
                 dashPressed: Input.GetKeyDown(KeyCode.Space) || mobileDashPressed,
                 interactPressed: Input.GetKeyDown(KeyCode.E) || mobileInteractPressed,
                 pausePressed: Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P) || mobilePausePressed,
