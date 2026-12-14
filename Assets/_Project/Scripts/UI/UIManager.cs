@@ -115,8 +115,10 @@ namespace AegisProtocol.UI
         private Font runtimeFont;
         private Sprite runtimeWhiteSprite;
         private Sprite runtimeCircleSprite;
+        private Sprite runtimeRoundedButtonSprite;
         private Texture2D runtimeWhiteTexture;
         private Texture2D runtimeCircleTexture;
+        private Texture2D runtimeRoundedButtonTexture;
         private UpgradeModuleCardConfig[] presentedCards = Array.Empty<UpgradeModuleCardConfig>();
         private GameState stateBeforeAuxiliaryPanel = GameState.MainMenu;
         private float targetDurationSeconds = 900f;
@@ -161,6 +163,10 @@ namespace AegisProtocol.UI
                 Destroy(runtimeCircleSprite);
             if (runtimeCircleTexture != null)
                 Destroy(runtimeCircleTexture);
+            if (runtimeRoundedButtonSprite != null)
+                Destroy(runtimeRoundedButtonSprite);
+            if (runtimeRoundedButtonTexture != null)
+                Destroy(runtimeRoundedButtonTexture);
         }
 
         private void Update()
@@ -966,7 +972,13 @@ namespace AegisProtocol.UI
             rect.sizeDelta = size;
 
             Image image = buttonObject.GetComponent<Image>();
-            image.sprite = runtimeWhiteSprite;
+            bool circularButton = action == MobileControlAction.PrimaryFire ||
+                                  action == MobileControlAction.SecondaryFire ||
+                                  action == MobileControlAction.Dash ||
+                                  action == MobileControlAction.Interact;
+            image.sprite = circularButton ? GetRuntimeCircleSprite() : GetRuntimeRoundedButtonSprite();
+            image.type = circularButton ? Image.Type.Simple : Image.Type.Sliced;
+            image.preserveAspect = circularButton;
             Color baseColor = GetMobileActionColor(action);
             image.color = baseColor;
             image.raycastTarget = true;
@@ -1005,6 +1017,7 @@ namespace AegisProtocol.UI
                 if (!shouldShow)
                     inputReader?.ClearMobileInput();
             }
+            inputReader?.SetMobileAimInputEnabled(shouldShow);
             tacticalMinimapHUD?.SetMobileLayout(shouldShow);
 
             if (guideBannerText != null)
@@ -1074,6 +1087,50 @@ namespace AegisProtocol.UI
             runtimeCircleSprite = Sprite.Create(runtimeCircleTexture, new Rect(0f, 0f, textureSize, textureSize), new Vector2(0.5f, 0.5f), textureSize);
             runtimeCircleSprite.name = "Aegis Mobile Joystick Circle";
             return runtimeCircleSprite;
+        }
+
+        private Sprite GetRuntimeRoundedButtonSprite()
+        {
+            if (runtimeRoundedButtonSprite != null)
+                return runtimeRoundedButtonSprite;
+
+            const int textureSize = 128;
+            const float cornerRadius = 22f;
+            runtimeRoundedButtonTexture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false)
+            {
+                name = "Aegis Mobile Rounded Button",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            Color32[] pixels = new Color32[textureSize * textureSize];
+            Vector2 center = new Vector2((textureSize - 1) * 0.5f, (textureSize - 1) * 0.5f);
+            float halfExtent = center.x;
+            float innerExtent = halfExtent - cornerRadius;
+            for (int y = 0; y < textureSize; y++)
+            {
+                for (int x = 0; x < textureSize; x++)
+                {
+                    Vector2 local = new Vector2(Mathf.Abs(x - center.x), Mathf.Abs(y - center.y));
+                    Vector2 cornerOffset = new Vector2(local.x - innerExtent, local.y - innerExtent);
+                    float outsideDistance = Vector2.Max(cornerOffset, Vector2.zero).magnitude;
+                    float insideDistance = Mathf.Min(Mathf.Max(cornerOffset.x, cornerOffset.y), 0f);
+                    float signedDistance = outsideDistance + insideDistance - cornerRadius;
+                    byte alpha = (byte)Mathf.RoundToInt(Mathf.Clamp01(0.5f - signedDistance) * 255f);
+                    pixels[y * textureSize + x] = new Color32(255, 255, 255, alpha);
+                }
+            }
+            runtimeRoundedButtonTexture.SetPixels32(pixels);
+            runtimeRoundedButtonTexture.Apply(false, true);
+            runtimeRoundedButtonSprite = Sprite.Create(
+                runtimeRoundedButtonTexture,
+                new Rect(0f, 0f, textureSize, textureSize),
+                new Vector2(0.5f, 0.5f),
+                textureSize,
+                0,
+                SpriteMeshType.FullRect,
+                new Vector4(30f, 30f, 30f, 30f));
+            runtimeRoundedButtonSprite.name = "Aegis Mobile Rounded Button";
+            return runtimeRoundedButtonSprite;
         }
 
         private void ResolveSystems()
